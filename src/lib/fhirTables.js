@@ -72,7 +72,8 @@ const renderConfig = {
   },
   "Condition": {
 	"hdrFn": conditionsHeader,
-	"rowFn": conditionsRow
+	"rowFn": conditionsRow,
+	"compFn": conditionsCompare
   },
   "MedicationStatement": {
 	"hdrFn": medStmtHeader,
@@ -96,7 +97,8 @@ const renderConfig = {
   },
   "AllergyIntolerance": {
 	"hdrFn": allergyHeader,
-	"rowFn": allergyRow
+	"rowFn": allergyRow,
+	"compFn": allergyCompare
   },
   "Observation": {
 	"hdrFn": obsHeader,
@@ -116,18 +118,22 @@ const renderConfig = {
   "CarePlan": {
     "hdrFn": carePlanHeader,
     "rowFn": carePlanRow,
+	"compFn": carePlanCompare
   },
   "Consent": {
     "hdrFn": consentHeader,
-    "rowFn": consentRow
+    "rowFn": consentRow,
+	"compFn": consentCompare
   },
   "DeviceUseStatement": {
     "hdrFn": deviceUseStatementHeader,
-    "rowFn": deviceUseStatementRow
+    "rowFn": deviceUseStatementRow,
+	"compFn": deviceUseStatementCompare
   },
    "ClinicalImpression": {
      "hdrFn": clinicalImpressionHeader,
-     "rowFn": clinicalImpressionRow
+     "rowFn": clinicalImpressionRow,
+	 "compFn": clinicalImpressionCompare
    },
   "Goal": {
 	"hdrFn": goalHeader,
@@ -144,6 +150,25 @@ const renderConfig = {
      "rowFn": diagRptRow,
 	 "compFn": diagRptCompare
    }
+}
+
+// Newest-first; missing dates → 0 so they sort to the end.
+function sortDateMs(d) {
+  if (!d) return 0;
+  const parsed = futil.parseDateTime(d);
+  return (parsed && !isNaN(parsed.getTime())) ? parsed.getTime() : 0;
+}
+
+function crazySortMs(parent, prefix) {
+  if (parent[prefix + "DateTime"]) return sortDateMs(parent[prefix + "DateTime"]);
+  if (parent[prefix + "Instant"]) return sortDateMs(parent[prefix + "Instant"]);
+  if (parent[prefix + "Period"]) {
+	if (parent[prefix + "Period"].start) return sortDateMs(parent[prefix + "Period"].start);
+	if (parent[prefix + "Period"].end) return sortDateMs(parent[prefix + "Period"].end);
+  }
+  if (parent[prefix + "Date"]) return sortDateMs(parent[prefix + "Date"]);
+  if (parent[prefix + "String"]) return sortDateMs(parent[prefix + "String"]);
+  return 0;
 }
 
 export function renderJSX(tableState, className, organized, funcs) {
@@ -317,6 +342,12 @@ function conditionsRow(r, ctx, funcs) {
 		 </tr>);
 }
 
+function conditionsCompare(a, b) {
+  const msA = sortDateMs(a.recordedDate) || crazySortMs(a, "onset");
+  const msB = sortDateMs(b.recordedDate) || crazySortMs(b, "onset");
+  return(msB - msA);
+}
+
 // +---------------------+
 // | MedicationStatement |
 // +---------------------+
@@ -353,9 +384,7 @@ function medStmtCompare(a, b) {
   if (a.status === "active" && b.status !== "active") return(-1);
   if (a.status !== "active" && b.status === "active") return(1);
 
-  const effectiveA = futil.parseCrazyDateTimeBestGuess(a, "effective");
-  const effectiveB = futil.parseCrazyDateTimeBestGuess(b, "effective");
-  return(effectiveB - effectiveA);
+  return(crazySortMs(b, "effective") - crazySortMs(a, "effective"));
 }
 
 // +--------------------+
@@ -396,9 +425,7 @@ function medDispRow(r, ctx, funcs) {
 }
 
 function medDispCompare(a, b) {
-  const dateA = (a.whenHandedOver ? futil.parseDateTime(a.whenHandedOver) : new Date());
-  const dateB = (b.whenHandedOver ? futil.parseDateTime(b.whenHandedOver) : new Date());
-  return(dateB - dateA);
+  return(sortDateMs(b.whenHandedOver) - sortDateMs(a.whenHandedOver));
 }
 
 // +--------------------+
@@ -428,9 +455,7 @@ function medReqRow(r, ctx, funcs) {
 function medReqCompare(a, b) {
   if (a.status === "active" && b.status !== "active") return(-1);
   if (a.status !== "active" && b.status === "active") return(1);
-  const authoredA = (a.authoredOn ? futil.parseDateTime(a.authoredOn) : new Date());
-  const authoredB = (b.authoredOn ? futil.parseDateTime(b.authoredOn) : new Date());
-  return(authoredB - authoredA);
+  return(sortDateMs(b.authoredOn) - sortDateMs(a.authoredOn));
 }
 
 function renderMedXNameJSX(r, byId, funcs) {
@@ -485,6 +510,12 @@ function allergyRow(r, ctx, funcs) {
 		 </tr>);
 }
 
+function allergyCompare(a, b) {
+  const msA = sortDateMs(a.recordedDate) || crazySortMs(a, "onset");
+  const msB = sortDateMs(b.recordedDate) || crazySortMs(b, "onset");
+  return(msB - msA);
+}
+
 // +--------------+
 // | Immunization |
 // +--------------+
@@ -519,9 +550,7 @@ function immunizationRow(r, ctx, funcs) {
 }
 
 function immunizationCompare(a, b) {
-  const dateA = futil.parseCrazyDateTimeBestGuess(a, "occurrence");
-  const dateB = futil.parseCrazyDateTimeBestGuess(b, "occurrence");
-  return(dateB - dateA);
+  return(crazySortMs(b, "occurrence") - crazySortMs(a, "occurrence"));
 }
 
 function renderOneReaction(reaction, byId, funcs) {
@@ -613,9 +642,9 @@ function pushObsRow(effective, name, value, obj, key, rows, funcs) {
 }
 
 function obsCompare(a, b) {
-  const effectiveA = futil.parseCrazyDateTimeBestGuess(a, "effective");
-  const effectiveB = futil.parseCrazyDateTimeBestGuess(b, "effective");
-  return(effectiveB - effectiveA);
+  const msA = crazySortMs(a, "effective") || sortDateMs(a.issued);
+  const msB = crazySortMs(b, "effective") || sortDateMs(b.issued);
+  return(msB - msA);
 }
 
 // +-----------+
@@ -647,9 +676,7 @@ function procRow(r, ctx, funcs) {
 }
 
 function procCompare(a, b) {
-  const dateA = futil.parseCrazyDateTimeBestGuess(a, "performed");
-  const dateB = futil.parseCrazyDateTimeBestGuess(b, "performed");
-  return(dateB - dateA);
+  return(crazySortMs(b, "performed") - crazySortMs(a, "performed"));
 }
 
 // +--------------------+
@@ -706,6 +733,12 @@ function carePlanRow(r, ctx, funcs) {
   );
 }
 
+function carePlanCompare(a, b) {
+  const msA = (a.period && a.period.start) ? sortDateMs(a.period.start) : sortDateMs(a.created);
+  const msB = (b.period && b.period.start) ? sortDateMs(b.period.start) : sortDateMs(b.created);
+  return(msB - msA);
+}
+
 // +--------------------+
 // |      Consent       |
 // +--------------------+
@@ -757,6 +790,10 @@ function consentRow(r, ctx, funcs) {
   );
 }
 
+function consentCompare(a, b) {
+  return(sortDateMs(b.dateTime) - sortDateMs(a.dateTime));
+}
+
 // +--------------------+
 // | DeviceUseStatement |
 // +--------------------+
@@ -791,6 +828,12 @@ function deviceUseStatementRow(r, ctx, funcs) {
         </tr>
     );
 };
+
+function deviceUseStatementCompare(a, b) {
+  const msA = crazySortMs(a, "timing") || sortDateMs(a.recordedOn);
+  const msB = crazySortMs(b, "timing") || sortDateMs(b.recordedOn);
+  return(msB - msA);
+}
 
 // +--------------------+
 // | ClinicalImpression |
@@ -832,6 +875,12 @@ function clinicalImpressionRow(r, ctx, funcs) {
     );
 }
 
+function clinicalImpressionCompare(a, b) {
+  const msA = crazySortMs(a, "effective") || sortDateMs(a.date);
+  const msB = crazySortMs(b, "effective") || sortDateMs(b.date);
+  return(msB - msA);
+}
+
 // +------+
 // | Goal |
 // +------+
@@ -861,15 +910,7 @@ function goalRow(r, ctx, funcs) {
 }
 
 function goalCompare(a, b) {
-  
-  const dateA = a.statusDate ?? a.startDate;
-  const dateB = b.statusDate ?? b.startDate;
-
-  if (!dateA && !dateB) return(0);
-  if (!dateA) return(1);
-  if (!dateB) return(-1);
-
-  return(dateB - dateA);
+  return(sortDateMs(b.statusDate || b.startDate) - sortDateMs(a.statusDate || a.startDate));
 }
 
 // +-------------------+

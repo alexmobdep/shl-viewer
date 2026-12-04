@@ -27,6 +27,39 @@ export async function saveDivToPdfFile(div, baseName) {
   pdf.save(`${baseName}.pdf`);
 }
 
+/**
+ * Multi-document SHL: one PDF with a page (or tall page) per section div.
+ * Falls back to a single capture if only one div is provided.
+ */
+export async function saveDivsToPdfFile(divs, baseName) {
+  const list = (divs || []).filter(Boolean);
+  if (list.length === 0) return;
+  if (list.length === 1) {
+    return saveDivToPdfFile(list[0], baseName);
+  }
+
+  let pdf = null;
+  for (let i = 0; i < list.length; i++) {
+    const imageInfo = await divToImage(list[i]);
+    const pdfWidth = Math.max(imageInfo.width * 0.264583, 1);
+    const pdfHeight = Math.max(imageInfo.height * 0.264583, 1);
+    const orientation = pdfWidth > pdfHeight ? 'l' : 'p';
+
+    if (!pdf) {
+      pdf = new jsPDF({
+        orientation,
+        unit: 'mm',
+        format: [pdfWidth, pdfHeight],
+      });
+    } else {
+      pdf.addPage([pdfWidth, pdfHeight], orientation);
+    }
+    pdf.addImage(imageInfo.url, 'PNG', 0, 0, pdfWidth, pdfHeight);
+  }
+
+  pdf.save(`${baseName}.pdf`);
+}
+
 
 // +---------------+
 // | saveDivToFHIR |

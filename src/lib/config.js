@@ -27,7 +27,14 @@ export function getConfig() {
   // lastly if we have a hash value, add it as "shx" ... this is
   // incoming from shlink.htm which is acting as the viewer url for a SHL
   const hash = document.location.hash;
-  if (hash && hash.startsWith("#")) cfg["shx"] = hash.substring(1);
+  if (hash && hash.startsWith("#")) {
+	const raw = hash.substring(1);
+	try {
+	  cfg["shx"] = decodeURIComponent(raw);
+	} catch {
+	  cfg["shx"] = raw;
+	}
+  }
 
   _cfg = cfg;
   return(_cfg);

@@ -262,6 +262,11 @@ function resolveFromJSON(resolved, input) {
 	  for (const i in vc) resolved.verifiableCredentials.push(vc[i]);
 	  return(true);
 	}
+	else if (Array.isArray(json.fhirBundles) && json.fhirBundles.length > 0) {
+	  // Multi-document fixture / unsigned pack (one Bundle per category)
+	  for (const i in json.fhirBundles) pushRawBundle(resolved, json.fhirBundles[i]);
+	  return(true);
+	}
 	else if (json.resourceType) {
 	  // fhir
 	  pushRawBundle(resolved, json);

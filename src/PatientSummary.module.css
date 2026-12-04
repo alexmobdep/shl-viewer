@@ -157,3 +157,43 @@
     margin: 0;
     padding: 0;
 }
+
+/* Nested Lab / Pathology / Radiology under one parent Results row */
+.nestedSections {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.nestedSection {
+	border: 1px solid #ddd;
+	border-radius: 2px;
+	overflow: hidden;
+}
+
+.nestedTitle {
+	background-color: #f0f0f0;
+	font-weight: 600;
+	font-size: 13px;
+	padding: 6px 8px;
+	cursor: pointer;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	user-select: none;
+}
+
+.nestedTitle:hover {
+	background-color: #e4e4e4;
+}
+
+.nestedTitle.collapsed .iconExpand { display: flex; }
+.nestedTitle.collapsed .iconCollapse { display: none; }
+
+.nestedContent {
+	padding: 8px;
+}
+
+.nestedContent.collapsed {
+	display: none;
+}

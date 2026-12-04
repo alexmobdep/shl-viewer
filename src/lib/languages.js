@@ -65,16 +65,23 @@ export const languages = {
     composition: 'Composition',
     patient: 'Patient',
     summaryPreparedBy: 'Summary prepared by',
-    ipsSection_11450_4: 'Active Problems',
+    ipsSection_11450_4: 'Problem List',
     ipsSection_11348_0: 'Past Medical History',
     ipsSection_10160_0: 'Medication',
     ipsSection_48765_2: 'Allergies and Intolerances',
     ipsSection_8716_3: 'Vital Signs',
-    ipsSection_30954_2: 'Laboratory Results',
+    ipsSection_30954_2: 'Lab, Path & Image Results',
     ipsSection_11369_6: 'Immunizations',
 	ipsSection_61146_7: 'Goals',
 	ipsSection_47420_5: 'Documents',
-	ipsSection_47519_4: 'Procedures',
+	ipsSection_47519_4: 'History of Procedures',
+	ipsSection_46264_8: 'Medical Devices',
+	resultsLab: 'Lab',
+	resultsPathology: 'Pathology',
+	resultsRadiology: 'Radiology',
+	eDispense: 'eDispense',
+	declinedDispenses: 'Declined Dispenses',
+	medicalDevices: 'Medical Devices',
 	
 	// Collection.js
 	birthDateHeader: 'DOB',
@@ -277,16 +284,23 @@ export const languages = {
     composition: 'Composition',
     patient: 'Patient',
     summaryPreparedBy: 'Résumé préparé par',
-    ipsSection_11450_4: 'Problèmes actifs',
+    ipsSection_11450_4: 'Liste des problèmes',
     ipsSection_11348_0: 'Antécédents médicaux',
     ipsSection_10160_0: 'Médicaments',
     ipsSection_48765_2: 'Allergies et intolérances',
     ipsSection_8716_3: 'Signes vitaux',
-    ipsSection_30954_2: 'Résultats de laboratoire',
+    ipsSection_30954_2: 'Résultats labo, patho et imagerie',
     ipsSection_11369_6: 'Vaccins',
 	ipsSection_61146_7: 'Objectifs', // NEED_REVIEW
 	ipsSection_47420_5: 'Documents', // NEED_REVIEW
-	ipsSection_47519_4: 'Procédures', // NEED_REVIEW
+	ipsSection_47519_4: 'Historique des procédures',
+	ipsSection_46264_8: 'Dispositifs médicaux',
+	resultsLab: 'Labo',
+	resultsPathology: 'Pathologie',
+	resultsRadiology: 'Radiologie',
+	eDispense: 'eDispense',
+	declinedDispenses: 'Dispensations refusées',
+	medicalDevices: 'Dispositifs médicaux',
 
 	// Collection.js
 	birthDateHeader: 'Date de naissance', // NEED_REVIEW

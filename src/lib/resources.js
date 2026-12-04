@@ -30,6 +30,9 @@ import * as futil from "./fhirUtil.js";
 
 export const BTYPE_COVERAGE = "cov";
 export const BTYPE_PS = "ps";
+export const BTYPE_LAB = "lab";
+export const BTYPE_ERX = "erx";
+export const BTYPE_EDISP = "edisp";
 export const BTYPE_BUNDLE = "Bundle";
 export const BTYPE_IMMUNIZATION = "imm";
 export const BTYPE_EMPTY = "empty"; // degenerate
@@ -96,6 +99,9 @@ function findTypeInfo(organized, labelCounters) {
   let info = undefined;
   if (!info) info = tryTypeInfoEmpty(organized);
   if (!info) info = tryTypeInfoPatientSummary(organized);
+  if (!info) info = tryTypeInfoLab(organized);
+  if (!info) info = tryTypeInfoEprescription(organized);
+  if (!info) info = tryTypeInfoEdispensation(organized);
   if (!info) info = tryTypeInfoCoverage(organized);
   if (!info) info = tryTypeInfoImmunization(organized);
   if (!info) info = tryTypeInfoSingleResource(organized);
@@ -144,6 +150,86 @@ function tryTypeInfoPatientSummary(organized) {
 	label: "Patient Summary",
 	subjects: [ patient ]
   });
+}
+
+// +-----------+
+// | BTYPE_LAB |
+// +-----------+
+
+const LAB_COMP_CODE = "11502-2"; // Laboratory report Document (LOINC)
+
+function tryTypeInfoLab(organized) {
+
+  const compositions = organized.byType.Composition || [];
+  for (const composition of compositions) {
+	if (futil.hasCode(composition.type, PS_SYS, LAB_COMP_CODE)) {
+	  return({
+		btype: BTYPE_LAB,
+		label: "Lab and Pathology Reports",
+		subjects: subjectsFromOrganized(organized, composition)
+	  });
+	}
+	const profiles = (composition.meta && composition.meta.profile) || [];
+	const profileText = profiles.join(" ").toLowerCase();
+	if (profileText.includes("laboratory") || profileText.includes("/lab")) {
+	  return({
+		btype: BTYPE_LAB,
+		label: "Lab and Pathology Reports",
+		subjects: subjectsFromOrganized(organized, composition)
+	  });
+	}
+  }
+
+  // DiagnosticReport-heavy pack without IPS Composition
+  if (organized.countOfType("DiagnosticReport") > 0 &&
+	  organized.countOfType("Composition") === 0) {
+	return({
+	  btype: BTYPE_LAB,
+	  label: "Lab and Pathology Reports",
+	  subjects: subjectsFromOrganized(organized)
+	});
+  }
+
+  return(undefined);
+}
+
+// +-----------+
+// | BTYPE_ERX |
+// +-----------+
+
+function tryTypeInfoEprescription(organized) {
+
+  if (organized.countOfType("MedicationRequest") === 0) return(undefined);
+
+  return({
+	btype: BTYPE_ERX,
+	label: "ePrescription",
+	subjects: subjectsFromOrganized(organized)
+  });
+}
+
+// +-------------+
+// | BTYPE_EDISP |
+// +-------------+
+
+function tryTypeInfoEdispensation(organized) {
+
+  if (organized.countOfType("MedicationDispense") === 0) return(undefined);
+  if (organized.countOfType("MedicationRequest") > 0) return(undefined);
+
+  return({
+	btype: BTYPE_EDISP,
+	label: "eDispensation",
+	subjects: subjectsFromOrganized(organized)
+  });
+}
+
+function subjectsFromOrganized(organized, composition) {
+  if (composition && composition.subject && composition.subject.reference) {
+	const patient = organized.byId[composition.subject.reference];
+	if (patient) return([ patient ]);
+  }
+  return(organized.byType.Patient || []);
 }
 
 // +----------------+
@@ -229,9 +315,22 @@ function tryTypeInfoBundle(organized) {
 
   if (organized.all.length === 0) return(undefined);
 
+  // Prefer a clinical resource type name over generic "Bundle"
+  const preferred = [
+	"DiagnosticReport", "Observation", "MedicationRequest", "MedicationDispense",
+	"Condition", "AllergyIntolerance", "Procedure", "Immunization"
+  ];
+  let label = "Bundle";
+  for (const t of preferred) {
+	if (organized.countOfType(t) > 0) {
+	  label = t;
+	  break;
+	}
+  }
+
   return({
 	btype: BTYPE_BUNDLE,
-	label: "Bundle",
+	label: label,
 	subjects: organized.byType.Patient
   });
 }
